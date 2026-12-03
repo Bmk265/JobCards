@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#e0f2fe">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Thermocables</title>
+
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgcng9IjIyIiBmaWxsPSIjMGIyMDQ2Ii8+PHBhdGggZD0iTTMwIDY1VjM1aDh2MjJoMjB2OEgzMHptMjgtMzBoMTJ2MzBINTgvMzV6IiBmaWxsPSJ3aGl0ZSIvPjxjaXJjbGUgY3g9IjQ2IiBjeT0iNDIiIHI9IjYiIGZpbGw9IiMzYjgyZjYiLz48L3N2Zz4=">
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+
+  <!-- Core Shell Styles -->
+  <link rel="stylesheet" href="core/core.css">
+  <!-- Independent Module Styles -->
+  <link rel="stylesheet" href="modules/home.css">
+  <link rel="stylesheet" href="modules/jobcards.css">
+  <link rel="stylesheet" href="modules/bom.css">
+  <link rel="stylesheet" href="modules/drumreq.css">
+  <link rel="stylesheet" href="modules/qccalc.css">
+  <link rel="stylesheet" href="modules/gatepass.css">
+</head>
+<body>
+
+<!-- Continuous Snowfall Canvas Overlay -->
+<canvas id="snowfallCanvas" aria-hidden="true"></canvas>
+
+<!-- Global Loading Animation -->
+<div id="globalLoader">
+  <div class="loader-wrapper">
+    <div class="logo-container">
+      <svg viewBox="0 0 100 100" class="logo-svg">
+        <defs>
+          <clipPath id="circleClip"><circle cx="50" cy="50" r="50" /></clipPath>
+          <mask id="gapMask">
+            <rect width="100" height="100" fill="white" />
+            <rect x="24" y="0" width="20" height="100" fill="black" />
+            <rect x="0" y="24" width="100" height="20" fill="black" />
+          </mask>
+          <linearGradient id="crossGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#B00B0B" />
+            <stop offset="20%" stop-color="#E31818" />
+            <stop offset="80%" stop-color="#E31818" />
+            <stop offset="100%" stop-color="#B00B0B" />
+          </linearGradient>
+        </defs>
+        <g clip-path="url(#circleClip)">
+          <g mask="url(#gapMask)">
+            <path class="mesh-wire"
+                  d="M -10 3 L 110 3 A 6 6 0 0 1 110 9.5 L -10 9.5 A 6 6 0 0 0 -10 16 L 110 16
+                     A 6 6 0 0 1 110 22.5 L -10 22.5 A 6 6 0 0 0 -10 29 L 110 29
+                     A 6 6 0 0 1 110 35.5 L -10 35.5 A 6 6 0 0 0 -10 42 L 110 42
+                     A 6 6 0 0 1 110 48.5 L -10 48.5 A 6 6 0 0 0 -10 55 L 110 55
+                     A 6 6 0 0 1 110 61.5 L -10 61.5 A 6 6 0 0 0 -10 68 L 110 68
+                     A 6 6 0 0 1 110 74.5 L -10 74.5 A 6 6 0 0 0 -10 81 L 110 81
+                     A 6 6 0 0 1 110 87.5 L -10 87.5 A 6 6 0 0 0 -10 94 L 110 94
+                     A 6 6 0 0 1 110 100.5 L -10 100.5"
+                  fill="none" stroke="#000" stroke-width="3.5" stroke-linejoin="round" />
+          </g>
+        </g>
+        <g class="pulse-glow" clip-path="url(#circleClip)">
+          <g class="red-cross">
+            <path d="M 26 -10 L 42 -10 L 42 28 L 110 28 L 110 40 L 42 40 L 42 110 L 26 110 L 26 40 L -10 40 L -10 28 L 26 28 Z" fill="url(#crossGrad)" />
+          </g>
+        </g>
+      </svg>
+    </div>
+    <div class="company-text">
+      <span>T</span><span>h</span><span>e</span><span>r</span><span>m</span><span>o</span><span>c</span><span>a</span><span>b</span><span>l</span><span>e</span><span>s</span>
+      <div class="underline-glow"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Network status banner -->
+<div id="offlineBanner" class="offline-banner" style="display: none;" role="status" aria-live="polite"></div>
+
+<!-- Refresh toast -->
+<div id="updateToast" class="update-toast" style="display: none;" role="alert">
+  <span id="updateToastText">🔄 Reloading latest version...</span>
+  <button onclick="window.location.reload()">Reload</button>
+  <button class="dismiss" onclick="document.getElementById('updateToast').style.display='none';document.getElementById('updateToast').classList.remove('show')">Later</button>
+</div>
+
+<!-- LOGIN & REGISTRATION SCREEN -->
+<div id="loginScreen">
+  <div class="login-card">
+    <h2>Thermocables</h2>
+    <p id="authSubtitle">Enter your credentials to access your modules.</p>
+
+    <div class="auth-mode-switch">
+      <button type="button" class="auth-mode-btn active" id="modeLoginBtn" onclick="setAuthMode('login')">Sign In</button>
+      <button type="button" class="auth-mode-btn" id="modeRegisterBtn" onclick="setAuthMode('register')">Register</button>
+    </div>
+
+    <!-- Sign In Form -->
+    <div id="loginFormWrap">
+      <input type="text" id="loginUser" class="login-input" placeholder="Username" autocomplete="off">
+      <input type="password" id="loginPass" class="login-input" placeholder="Password" autocomplete="off" style="display: none;">
+      <button type="button" class="login-btn" id="loginBtn" onclick="handleLogin()">Next</button>
+    </div>
+
+    <!-- Registration Form -->
+    <div id="registerFormWrap" style="display: none;">
+      <input type="text" id="regName" class="login-input" placeholder="Full Name" autocomplete="name">
+      <div class="auth-grid-2">
+        <input type="text" id="regDept" class="login-input" placeholder="Department (e.g. QC, Production)">
+        <input type="text" id="regPlant" class="login-input" placeholder="Plant (e.g. Plant 1)">
+      </div>
+      <input type="text" id="regUsername" class="login-input" placeholder="Choose Username" autocomplete="username">
+      <div class="auth-grid-2">
+        <input type="password" id="regPass" class="login-input" placeholder="Password" autocomplete="new-password">
+        <input type="password" id="regConfirmPass" class="login-input" placeholder="Confirm Password" autocomplete="new-password">
+      </div>
+      <button type="button" class="login-btn" id="registerBtn" onclick="handleRegister()">Create Account</button>
+    </div>
+
+    <div class="login-error" id="loginError">Invalid Credentials</div>
+    <div class="login-success" id="loginSuccess">Account created.</div>
+  </div>
+</div>
+
+<div class="app" id="appContainer">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32" role="img" aria-label="Thermocables Logo">
+          <defs>
+            <linearGradient id="tcLogoBolt" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#60a5fa"/>
+              <stop offset="0.55" stop-color="#3b82f6"/>
+              <stop offset="1" stop-color="#fbbf24"/>
+            </linearGradient>
+          </defs>
+          <path d="M16 3L27.26 9.5V22.5L16 29L4.74 22.5V9.5L16 3Z" fill="none" stroke="#93c5fd" stroke-width="1.8" opacity="0.8"/>
+          <path d="M18.2 7.5L10.2 17.5H15.2L13.5 24.5L21.8 14.5H16.8L18.2 7.5Z" fill="url(#tcLogoBolt)"/>
+        </svg>
+      </div>
+      <div class="brand-title" id="headerTitle">Thermocables</div>
+    </div>
+
+    <!-- Top-Right Santa Sleigh & Reindeer with Gifts -->
+    <div class="santa-sleigh-corner" aria-hidden="true" title="Season's Greetings">
+      <svg viewBox="0 0 210 96" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="sleighRed" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ef4444"/>
+            <stop offset="100%" stop-color="#b91c1c"/>
+          </linearGradient>
+          <linearGradient id="runnerGold" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#f59e0b"/>
+            <stop offset="50%" stop-color="#fde047"/>
+            <stop offset="100%" stop-color="#d97706"/>
+          </linearGradient>
+          <linearGradient id="giftGreen" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#22c55e"/>
+            <stop offset="100%" stop-color="#15803d"/>
+          </linearGradient>
+          <linearGradient id="giftBlue" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="100%" stop-color="#0284c7"/>
+          </linearGradient>
+          <linearGradient id="giftPurple" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#a855f7"/>
+            <stop offset="100%" stop-color="#7e22ce"/>
+          </linearGradient>
+        </defs>
+
+        <circle cx="14" cy="18" r="2.2" fill="#ffffff" opacity="0.95"/>
+        <circle cx="96" cy="12" r="2" fill="#fde047" opacity="0.9"/>
+        <circle cx="195" cy="14" r="2.4" fill="#ffffff" opacity="0.95"/>
+        <path d="M128 16 L130 21 L135 23 L130 25 L128 30 L126 25 L121 23 L126 21 Z" fill="#fef08a"/>
+
+        <path d="M98 48 Q128 58 158 45" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M98 52 Q128 62 156 49" fill="none" stroke="#d97706" stroke-width="1.2" stroke-linecap="round"/>
+
+        <g transform="translate(142, 22)">
+          <path d="M16 42 L10 56" stroke="#78350f" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M22 42 L20 57" stroke="#92400e" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M35 41 L42 54" stroke="#78350f" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M39 40 L48 51" stroke="#92400e" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M12 31 Q6 27 9 23 Q14 26 14 31" fill="#fef3c7"/>
+          <ellipse cx="26" cy="34" rx="15" ry="9" fill="#92400e"/>
+          <path d="M35 30 L41 16 L49 18 L43 34 Z" fill="#92400e"/>
+          <path d="M35 26 L44 28" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="42" cy="30" r="2.4" fill="#facc15"/>
+          <ellipse cx="47" cy="16" rx="8.5" ry="6" fill="#a16207"/>
+          <path d="M43 11 L40 2 M40 6 L36 5 M42 5 L45 2" stroke="#fde68a" stroke-width="2" stroke-linecap="round"/>
+          <path d="M47 11 L49 2 M48 6 L53 5" stroke="#fde68a" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="47" cy="14.5" r="1.4" fill="#0f172a"/>
+          <circle cx="55.5" cy="16.5" r="3" fill="#ef4444"/>
+          <circle cx="54.7" cy="15.7" r="0.9" fill="#ffffff"/>
+        </g>
+
+        <g transform="translate(16, 30)">
+          <rect x="0" y="0" width="18" height="18" rx="2.5" fill="url(#giftGreen)" stroke="#14532d" stroke-width="0.8"/>
+          <rect x="7.5" y="0" width="3" height="18" fill="#facc15"/>
+          <rect x="0" y="7.5" width="18" height="3" fill="#facc15"/>
+          <path d="M9 0 C5 -4 3 0 9 0 C15 0 13 -4 9 0" fill="none" stroke="#facc15" stroke-width="1.6"/>
+        </g>
+        <g transform="translate(31, 24)">
+          <rect x="0" y="0" width="17" height="22" rx="2.5" fill="url(#giftBlue)" stroke="#075985" stroke-width="0.8"/>
+          <rect x="7" y="0" width="3" height="22" fill="#ef4444"/>
+          <rect x="0" y="9" width="17" height="3" fill="#ef4444"/>
+          <path d="M8.5 0 C4.5 -4 2.5 0 8.5 0 C14.5 0 12.5 -4 8.5 0" fill="none" stroke="#ef4444" stroke-width="1.6"/>
+        </g>
+        <g transform="translate(22, 16)">
+          <rect x="0" y="0" width="14" height="14" rx="2" fill="url(#giftPurple)" stroke="#581c87" stroke-width="0.8"/>
+          <rect x="5.8" y="0" width="2.4" height="14" fill="#ffffff"/>
+          <rect x="0" y="5.8" width="14" height="2.4" fill="#ffffff"/>
+        </g>
+
+        <g transform="translate(52, 14)">
+          <path d="M6 34 C6 22 28 22 28 34 Z" fill="#dc2626"/>
+          <rect x="15" y="24" width="4" height="10" fill="#ffffff"/>
+          <path d="M25 26 Q34 19 37 14" fill="none" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="38" cy="13" r="3.2" fill="#ffffff"/>
+          <circle cx="17" cy="16" r="7.5" fill="#fed7aa"/>
+          <circle cx="15" cy="14.5" r="1.1" fill="#0f172a"/>
+          <circle cx="20" cy="14.5" r="1.1" fill="#0f172a"/>
+          <path d="M9 17 Q17 28 25 17 Q21 20 17 18 Q13 20 9 17 Z" fill="#ffffff"/>
+          <path d="M9 12 Q16 1 26 9 L23 13 L10 13 Z" fill="#dc2626"/>
+          <rect x="8.5" y="10.5" width="16.5" height="3.8" rx="2" fill="#ffffff"/>
+          <circle cx="27" cy="9" r="2.8" fill="#ffffff"/>
+        </g>
+
+        <path d="M12 43 L48 43 Q56 43 60 50 L88 50 Q98 50 100 42 Q105 42 103 54 Q99 68 82 68 L26 68 Q12 68 10 52 Z"
+              fill="url(#sleighRed)" stroke="#991b1b" stroke-width="1.2"/>
+        <path d="M12 43 L48 43 Q56 43 60 50 L88 50 Q98 50 100 42"
+              fill="none" stroke="#fde047" stroke-width="2.4" stroke-linecap="round"/>
+        <line x1="30" y1="68" x2="28" y2="78" stroke="#d97706" stroke-width="2.6" stroke-linecap="round"/>
+        <line x1="74" y1="68" x2="76" y2="78" stroke="#d97706" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M8 76 Q14 81 24 80 L88 80 Q106 80 110 68 Q111 64 107 64 Q104 64 104 68"
+              fill="none" stroke="url(#runnerGold)" stroke-width="3.4" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="print-header">
+    <div class="p-header-top">
+      <div class="p-company" id="pCompany">THERMOCABLES LTD.</div>
+      <div class="p-dept" id="pDept">QC DEPARTMENT</div>
+      <div class="p-title" id="pDocTitle">TEST REPORT</div>
+    </div>
+    <div class="p-meta">
+      <div>Date: <span id="pDate"></span></div>
+      <div>Time: <span id="pTime"></span></div>
+    </div>
+    <div class="p-meta" style="border-bottom: none; margin-bottom: 0;">
+      <div>Report Type: <span id="pTestType" style="font-weight:700;"></span></div>
+    </div>
+  </div>
+  <div class="print-inputs-section" id="printInputs"></div>
+
+  <!-- Global Whole-App Maintenance Block (Shown for non-admin users when app is in maintenance) -->
+  <div id="globalAppMaintenanceView" style="display: none;"></div>
+
+  <div class="view-section active" id="view-home">
+    <div id="homeMaintenanceNotice"></div>
+    <div id="homeContentWrap">
+      <!-- Promotional Banner -->
+      <div id="promoBanner" class="promo-banner" style="display: none;" onclick="handleBannerClick(event)"></div>
+
+      <div class="dashboard-hero">
+        <div class="dash-greeting" id="dashGreeting">Welcome Back,</div>
+        <div class="dash-name" id="welcomeName">User</div>
+        <div class="dash-date">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+          <span id="dashDate"></span>
+        </div>
+      </div>
+
+      <div class="section-title">Industrial Knowledge Hub</div>
+      <div class="k-feed">
+        <div class="k-card k-lean" onclick="openKnowledge('5s')">
+          <div class="k-icon">🏭</div><div class="k-content"><h4>The 5S Methodology</h4><p>Workplace organization for efficiency &amp; safety</p></div><div class="k-arrow">›</div>
+        </div>
+        <div class="k-card k-lean" onclick="openKnowledge('lean')">
+          <div class="k-icon">⚙️</div><div class="k-content"><h4>Lean Manufacturing</h4><p>Maximize value &amp; minimize waste (Kaizen, JIT)</p></div><div class="k-arrow">›</div>
+        </div>
+        <div class="k-card k-std" onclick="openKnowledge('standards')">
+          <div class="k-icon">📜</div><div class="k-content"><h4>IEC Cable Standards</h4><p>Essential global standards for testing &amp; construction</p></div><div class="k-arrow">›</div>
+        </div>
+        <div class="k-card k-formula" onclick="openKnowledge('formulas')">
+          <div class="k-icon">📐</div><div class="k-content"><h4>Engineering Formulas</h4><p>Calculate resistance, voltage drop &amp; capacitance</p></div><div class="k-arrow">›</div>
+        </div>
+        <div class="k-card" onclick="openKnowledge('construction')">
+          <div class="k-icon">🔌</div><div class="k-content"><h4>Cable Construction</h4><p>Anatomy of a standard power cable</p></div><div class="k-arrow">›</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JOB CARDS MODULE (SINGLE JOB + REQUIRED OPERATION SELECTION) -->
+  <div class="view-section" id="view-jobcards">
+    <div id="jobcardsMaintenanceNotice"></div>
+    <div id="jobcardsContentWrap">
+      <div class="search-panel">
+        <div class="field" id="jobField">
+          <label>Job Number / SO-ITEM</label>
+          <input type="text" id="jobInput" placeholder="Type or select SO-ITEM / job no..." autocomplete="off" inputmode="text">
+          <div class="suggest" id="suggestBox"></div>
+        </div>
+        <div class="field">
+          <label>Select Operation</label>
+          <select id="opSelect" disabled><option value="">— Select Job First —</option></select>
+        </div>
+        <div class="search-buttons">
+          <button class="btn-search" id="searchBtn">🔍 Show Job Card</button>
+          <button class="btn-reset" id="resetBtn">Clear</button>
+        </div>
+      </div>
+
+      <div class="result-bar">
+        <div class="result-title" id="jobResultTitle">Select a Job Number and Operation</div>
+        <div class="counter" id="jobResultCount">0 records</div>
+      </div>
+      <div class="grid" id="jobGrid" style="grid-template-columns: 1fr;">
+        <div class="empty"><div class="icon">🔎</div><p>Search and select a <b>Job Number (SO-ITEM)</b>, then choose an <b>Operation</b> to view the job card.</p></div>
+      </div>
+      <button class="btn-print no-print" onclick="triggerPrint(event, 'job')">Save as PDF</button>
+    </div>
+  </div>
+
+  <!-- BOM MODULE (SO/ItemNo AS JOB NUMBER + STAGE + EDITABLE ORDER QTY + MULTI-ITEM + DAILY TOTAL) -->
+  <div class="view-section" id="view-bom">
+    <div id="bomMaintenanceNotice"></div>
+    <div id="bomContentWrap">
+      <div class="search-panel">
+        <div class="field" id="bomField">
+          <label>Job Number (SO/ItemNo)</label>
+          <input type="text" id="bomInput" placeholder="Type or select SO/ItemNo..." autocomplete="off" inputmode="text">
+          <div class="suggest" id="bomSuggestBox"></div>
+        </div>
+        <div class="field">
+          <label>Stage (OPERATION JDM)</label>
+          <select id="bomOpSelect" disabled><option value="">— Select Job Number First —</option></select>
+        </div>
+        <div class="field" style="grid-column: 1 / -1;">
+          <label>Order Qty (PLAN/PRD QTY) <span style="font-size:0.65rem;font-weight:500;color:var(--text-muted);text-transform:none;letter-spacing:0;">(Editable — auto-updates BOM quantities)</span></label>
+          <input type="number" id="bomOrderQtyInput" placeholder="Auto-filled from PLAN/PRD QTY..." step="any" inputmode="decimal" disabled>
+        </div>
+        <div class="search-buttons">
+          <button class="btn-search" id="bomSearchBtn">➕ Add / Show BOM</button>
+          <button class="btn-reset" id="bomResetBtn">Clear All</button>
+        </div>
+      </div>
+
+      <div class="multi-item-panel" id="bomSelectedPanel" style="display: none;">
+        <div class="multi-item-panel-head">
+          <span class="multi-item-panel-title" id="bomSelectedTitle">Selected BOM Entries (0)</span>
+          <button type="button" class="btn-mini-del" onclick="resetBomSearch()">Clear All</button>
+        </div>
+        <div class="multi-chip-list" id="bomChipList"></div>
+      </div>
+
+      <div class="result-bar">
+        <div class="result-title" id="bomResultTitle">Select Job Number and Stage above</div>
+        <div class="result-counter counter" id="bomResultCount">0 materials</div>
+      </div>
+      <div class="grid" id="bomGrid" style="grid-template-columns: 1fr;">
+        <div class="empty"><div class="icon">📦</div><p>Search and select a <b>Job Number (SO/ItemNo)</b>, choose a <b>Stage (OPERATION JDM)</b>, and adjust <b>Order Qty (PLAN/PRD QTY)</b> if needed.</p></div>
+      </div>
+      <div id="bomDailyTotalContainer"></div>
+      <button class="btn-print no-print" onclick="triggerPrint(event, 'bom')">Save as PDF</button>
+    </div>
+  </div>
+
+  <!-- DRUM REQ MODULE (Job No / Item No AS JOB NUMBER + DAILY TOTAL & MULTI-JOB SUPPORT) -->
+  <div class="view-section" id="view-drumreq">
+    <div id="drumreqMaintenanceNotice"></div>
+    <div id="drumreqContentWrap">
+      <div class="search-panel">
+        <div class="field" id="drumField" style="grid-column: 1 / -1;">
+          <label>Job No / Item No (Add One or Multiple)</label>
+          <input type="text" id="drumInput" placeholder="Type Job No / Item No (e.g. 338371-26) to add..." autocomplete="off" inputmode="text">
+          <div class="suggest" id="drumSuggestBox"></div>
+        </div>
+        <div class="search-buttons">
+          <button class="btn-search" id="drumSearchBtn">➕ Add / Show</button>
+          <button class="btn-reset" id="drumResetBtn">Clear All</button>
+        </div>
+      </div>
+
+      <div class="multi-item-panel" id="drumSelectedPanel" style="display: none;">
+        <div class="multi-item-panel-head">
+          <span class="multi-item-panel-title" id="drumSelectedTitle">Selected Jobs (0)</span>
+          <button type="button" class="btn-mini-del" onclick="resetDrumSearch()">Clear All</button>
+        </div>
+        <div class="multi-chip-list" id="drumChipList"></div>
+      </div>
+
+      <div class="result-bar">
+        <div class="result-title" id="drumResultTitle">Enter Job No / Item No above</div>
+        <div class="counter" id="drumResultCount">0 records</div>
+      </div>
+      <div class="grid" id="drumGrid" style="grid-template-columns: 1fr;">
+        <div class="empty"><div class="icon">🥁</div><p>Start typing a <b>Job No / Item No</b> above to add one or multiple jobs.</p></div>
+      </div>
+      <div id="drumDailyTotalContainer"></div>
+      <button class="btn-print no-print" onclick="triggerPrint(event, 'drumreq')">Save as PDF</button>
+    </div>
+  </div>
+
+  <div class="view-section" id="view-qccalc">
+    <div id="qccalcMaintenanceNotice"></div>
+    <div id="qccalcContentWrap">
+      <div class="admin-panel no-print" id="adminPanel">
+        <h3>⚙️ Admin Settings</h3>
+        <div class="admin-grid">
+          <input type="text" id="setCompany" placeholder="Company Name">
+          <input type="text" id="setDept" placeholder="Department">
+          <input type="text" id="setPrepBy" placeholder="Prepared By (Name)">
+          <input type="text" id="setVerBy" placeholder="Verified By (Name)">
+        </div>
+        <button class="admin-save-btn" onclick="saveAdminSettings()">Save Settings</button>
+      </div>
+
+      <div class="qc-tabs-wrapper">
+        <div class="qc-tabs">
+          <button class="qc-tab-btn active" onclick="switchQcTab('cr', event)">CR Calc</button>
+          <button class="qc-tab-btn" onclick="switchQcTab('ir', event)">IR Calc</button>
+          <button class="qc-tab-btn" onclick="switchQcTab('cap', event)">Capacitance</button>
+          <button class="qc-tab-btn" onclick="switchQcTab('hvfail', event)">HV Fail</button>
+          <button class="qc-tab-btn" onclick="switchQcTab('thick', event)">Thickness</button>
+          <button class="qc-tab-btn" onclick="switchQcTab('braid', event)">Braid</button>
+          <button class="qc-tab-btn" onclick="switchQcTab('tensile', event)">Tensile</button>
+          <button class="qc-tab-btn" onclick="switchQcTab('hotset', event)">Hot Set</button>
+          <button class="qc-tab-btn" onclick="switchQcTab('armcov', event)">Arm Coverage</button>
+        </div>
+      </div>
+
+      <!-- 1. CR CALC & UNBALANCE (IPQC & FQC Toggle) -->
+      <div class="qc-card active" id="qc-card-cr">
+        <div class="qc-card-body">
+          <div class="cr-mode-toggle no-print" role="tablist" aria-label="CR Mode">
+            <button type="button" class="cr-mode-btn active" id="btnCrModeIpqc" onclick="switchCrMode('ipqc', event)">IPQC</button>
+            <button type="button" class="cr-mode-btn" id="btnCrModeFqc" onclick="switchCrMode('fqc', event)">FQC</button>
+          </div>
+
+          <!-- IPQC (Original CR Unbalance + Cal CR) -->
+          <div class="cr-subpanel active" id="cr-panel-ipqc">
+            <div class="result-title-bar">IPQC — CR UNBALANCE</div>
+            <div class="input-group"><label>Spec CR</label><input type="number" id="ipqcSpecCR" step="any" placeholder="" oninput="calculateCRIpqc()"></div>
+            <div class="input-group"><label>Max CR</label><input type="number" id="ipqcMaxCR" step="any" placeholder="" oninput="calculateCRIpqc()"></div>
+            <div class="input-group"><label>Min CR</label><input type="number" id="ipqcMinCR" step="any" placeholder="" oninput="calculateCRIpqc()"></div>
+
+            <div class="result-section">
+              <div class="result-card primary"><span class="label">CR Unbalance</span><div class="value-wrapper"><span class="value" id="ipqcOutUnbalance">—</span><span class="unit">%</span></div></div>
+              <div class="result-card warning"><span class="label">CR High</span><div class="value-wrapper"><span class="value" id="ipqcOutHigh">—</span><span class="unit">%</span></div></div>
+              <div class="result-card success"><span class="label">CR Low</span><div class="value-wrapper"><span class="value" id="ipqcOutLow">—</span><span class="unit">%</span></div></div>
+            </div>
+
+            <div class="result-title-bar" style="margin-top:16px;">IPQC — CAL CR</div>
+            <div class="input-group"><label>CR Obs</label><input type="number" id="ipqcObsCR" step="any" placeholder="" oninput="calculateCRIpqc()"></div>
+            <div class="input-group"><label>Length (m)</label><input type="number" id="ipqcLenCR" step="any" placeholder="" oninput="calculateCRIpqc()"></div>
+            <div class="input-group"><label>Temp (°C)</label><input type="number" id="ipqcTempCR" step="any" placeholder="" oninput="calculateCRIpqc()"></div>
+
+            <div class="result-section">
+              <div class="result-card primary"><span class="label">Cal CR</span><div class="value-wrapper"><span class="value" id="ipqcOutCalCR">—</span></div></div>
+            </div>
+          </div>
+
+          <!-- FQC (Testing Register CR Calc & Unbalance) -->
+          <div class="cr-subpanel" id="cr-panel-fqc">
+            <div class="result-title-bar">FQC — CR CALC &amp; TESTING REGISTER</div>
+            <div class="input-group">
+              <label>Conductor Material <span class="unit-hint">(Temp Factor α)</span></label>
+              <select id="crMaterial" onchange="calculateCRCombined()">
+                <option value="0.004" selected>Copper — Testing Register (α = 0.004 /°C)</option>
+                <option value="0.00393">Copper — IEC 60228 Std (α = 0.00393 /°C)</option>
+                <option value="0.00403">Aluminium — IEC 60228 Std (α = 0.00403 /°C)</option>
+              </select>
+            </div>
+            <div class="input-group"><label>Specified CR <span class="unit-hint">(Ω/km)</span></label><input type="number" id="specCR" step="any" placeholder="e.g. 12.444" oninput="calculateCRCombined()"></div>
+            <div class="input-group"><label>Actual Length <span class="unit-hint">(Meters)</span></label><input type="number" id="lenCR" step="any" placeholder="e.g. 1084" oninput="calculateCRCombined()"></div>
+            <div class="input-group"><label>Min CR Obs <span class="unit-hint">(Ω)</span></label><input type="number" id="minCR" step="any" placeholder="e.g. 13.7" oninput="calculateCRCombined()"></div>
+            <div class="input-group"><label>Max CR Obs <span class="unit-hint">(Ω)</span></label><input type="number" id="maxCR" step="any" placeholder="e.g. 13.86" oninput="calculateCRCombined()"></div>
+            <div class="input-group"><label>Temperature <span class="unit-hint">(°C)</span></label><input type="number" id="tempCR" step="any" placeholder="e.g. 34" oninput="calculateCRCombined()"></div>
+
+            <div class="result-section">
+              <div class="result-title-bar">Results</div>
+              <div class="result-card primary"><span class="label">Calculated CR (Max)</span><div class="value-wrapper"><span class="value" id="outCalCR">—</span><span class="unit">Ω/km</span></div></div>
+              <div class="result-card"><span class="label">Calculated CR (Min)</span><div class="value-wrapper"><span class="value" id="outCalCRMin">—</span><span class="unit">Ω/km</span></div></div>
+              <div class="result-card" id="cardCrStatus"><span class="label">CR Status</span><div class="value-wrapper"><span class="value" id="outCrStatus">—</span></div></div>
+              <div class="result-card" id="cardCrHighLow"><span class="label">% of CR High/Low</span><div class="value-wrapper"><span class="value" id="outHighLow">—</span></div></div>
+              <div class="result-card purple"><span class="label">CR Unbalance</span><div class="value-wrapper"><span class="value" id="outUnbalance">—</span><span class="unit">%</span></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qc-card" id="qc-card-ir">
+        <div class="qc-card-body">
+          <div class="input-group"><label>Reading <span class="unit-hint">(Mega Ohm - MΩ)</span></label><input type="number" id="irReading" step="any" placeholder="Enter Reading in MΩ"></div>
+          <div class="input-group"><label>Length <span class="unit-hint">(Meters)</span></label><input type="number" id="irLength" step="any" placeholder="Enter Length in Meters"></div>
+          <div class="input-group"><label>Core Dia (D) <span class="unit-hint">(mm)</span></label><input type="number" id="irCoreDia" step="any" placeholder="Enter Core Diameter in mm"></div>
+          <div class="input-group"><label>Conductor Dia (d) <span class="unit-hint">(mm)</span></label><input type="number" id="irCondDia" step="any" placeholder="Enter Conductor Diameter in mm"></div>
+          <div class="result-section">
+            <div class="result-title-bar">Results</div>
+            <div class="result-card primary"><span class="label">IR</span><div class="value-wrapper"><span class="value" id="irResultOut">—</span><span class="unit">Ω</span></div></div>
+            <div class="result-card success"><span class="label">IR Constant</span><div class="value-wrapper"><span class="value" id="irConstOut">—</span><span class="unit">MΩ·m</span></div></div>
+            <div class="result-card purple"><span class="label">VR Constant</span><div class="value-wrapper"><span class="value" id="vrConstOut">—</span><span class="unit">Ω·m</span></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qc-card" id="qc-card-cap">
+        <div class="qc-card-body">
+          <div class="input-group"><label>Capacitance Reading <span class="unit-hint">(Value)</span></label><input type="number" id="capReading" step="any" placeholder="Enter Capacitance Reading"></div>
+          <div class="input-group"><label>Length <span class="unit-hint">(Meters)</span></label><input type="number" id="capLength" step="any" placeholder="Enter Length in Meters"></div>
+          <div class="result-section">
+            <div class="result-title-bar">Results</div>
+            <div class="result-card primary"><span class="label">Cal. Capacitance</span><div class="value-wrapper"><span class="value" id="capResultOut">—</span><span class="unit">pF/m</span></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qc-card" id="qc-card-hvfail">
+        <div class="qc-card-body">
+          <div class="input-group"><label>Total Length <span class="unit-hint">(Meters)</span></label><input type="number" id="hvLength" step="any" placeholder="Enter Total Length"></div>
+          <div class="input-group"><label>Top CR Reading <span class="unit-hint">(Value)</span></label><input type="number" id="hvTopCr" step="any" placeholder="Enter Top CR Reading"></div>
+          <div class="input-group"><label>Bottom CR Reading <span class="unit-hint">(Value)</span></label><input type="number" id="hvBottomCr" step="any" placeholder="Enter Bottom CR Reading"></div>
+          <div class="result-section">
+            <div class="result-title-bar">Results</div>
+            <div class="result-card success"><span class="label">Total CR Reading</span><div class="value-wrapper"><span class="value" id="hvTotalCrOut">—</span></div></div>
+            <div class="result-card primary"><span class="label">From Top Side</span><div class="value-wrapper"><span class="value" id="hvTopSideOut">—</span><span class="unit">Meters</span></div></div>
+            <div class="result-card warning"><span class="label">From Bottom Side</span><div class="value-wrapper"><span class="value" id="hvBottomSideOut">—</span><span class="unit">Meters</span></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qc-card" id="qc-card-thick">
+        <div class="qc-card-body">
+          <div class="input-group"><label>Minimum Thickness <span class="unit-hint">(mm)</span></label><input type="number" id="thickMin" step="any" placeholder="Enter Minimum Thickness"></div>
+          <div class="input-group"><label>Maximum Thickness <span class="unit-hint">(mm)</span></label><input type="number" id="thickMax" step="any" placeholder="Enter Maximum Thickness"></div>
+          <div class="result-section">
+            <div class="result-title-bar">Results</div>
+            <div class="result-card primary"><span class="label">Average Thickness</span><div class="value-wrapper"><span class="value" id="thickAvgOut">—</span><span class="unit">mm</span></div></div>
+            <div class="result-card success"><span class="label">Concentricity</span><div class="value-wrapper"><span class="value" id="thickConcOut">—</span><span class="unit">%</span></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qc-card" id="qc-card-braid">
+        <div class="qc-card-body">
+          <div class="input-group"><label>Braid Wire dia (d) <span class="unit-hint">(mm)</span></label><input type="number" id="brD" step="any" placeholder="Enter Wire Diameter"></div>
+          <div class="input-group"><label>Dia under braid (D) <span class="unit-hint">(mm)</span></label><input type="number" id="brBigD" step="any" placeholder="Enter Diameter under braid"></div>
+          <div class="input-group"><label>No. Of wires (N) <span class="unit-hint">(Count)</span></label><input type="number" id="brN" step="any" placeholder="Enter Number of wires"></div>
+          <div class="input-group"><label>No. Of carriers (M) <span class="unit-hint">(Count)</span></label><input type="number" id="brM" step="any" placeholder="Enter Number of carriers"></div>
+          <div class="input-group"><label>Lay Length (L) <span class="unit-hint">(mm)</span></label><input type="number" id="brL" step="any" placeholder="Enter Lay Length"></div>
+          <div class="result-section">
+            <div class="result-title-bar">Results</div>
+            <div class="result-card primary"><span class="label">No of Wires Total</span><div class="value-wrapper"><span class="value" id="brTotalWiresOut">—</span></div></div>
+            <div class="result-card success"><span class="label">Filling Factor (F)</span><div class="value-wrapper"><span class="value" id="brFOut">—</span></div></div>
+            <div class="result-card purple"><span class="label">% Coverage</span><div class="value-wrapper"><span class="value" id="brCovOut">—</span><span class="unit">%</span></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qc-card" id="qc-card-tensile">
+        <div class="qc-card-body">
+          <div class="input-group"><label>Shape <span class="unit-hint">(Select)</span></label>
+            <select id="tensileShape"><option value="tubular">Tubular</option><option value="dumbbell">Dumbbell</option></select>
+          </div>
+          <div id="tubularInputs">
+            <div class="input-group"><label>Diameter of Tubular <span class="unit-hint">(mm)</span></label><input type="number" id="tDia" step="any" placeholder="Enter Diameter"></div>
+            <div class="input-group"><label>Thickness of Tubular <span class="unit-hint">(mm)</span></label><input type="number" id="tThick" step="any" placeholder="Enter Thickness"></div>
+          </div>
+          <div id="dumbbellInputs" style="display:none;">
+            <div class="input-group"><label>Width of Dumbbell <span class="unit-hint">(mm)</span></label><input type="number" id="dWidth" step="any" placeholder="Enter Width"></div>
+            <div class="input-group"><label>Min Thickness of Dumbbell <span class="unit-hint">(mm)</span></label><input type="number" id="dThick" step="any" placeholder="Enter Min Thickness"></div>
+          </div>
+          <div class="input-group"><label>Breakdown Load <span class="unit-hint">(N)</span></label><input type="number" id="tLoad" step="any" placeholder="Enter Breakdown Load"></div>
+          <div class="input-group"><label>Elongated Gauge Length <span class="unit-hint">(mm)</span></label><input type="number" id="tElong" step="any" placeholder="Enter Elongated Length"></div>
+          <div class="input-group"><label>Initial Gauge Length <span class="unit-hint">(mm)</span></label><input type="number" id="tInit" step="any" placeholder="Enter Initial Length"></div>
+          <div class="result-section">
+            <div class="result-title-bar">Results</div>
+            <div class="result-card primary"><span class="label">Area</span><div class="value-wrapper"><span class="value" id="tAreaOut">—</span><span class="unit">mm²</span></div></div>
+            <div class="result-card success"><span class="label">Tensile Strength</span><div class="value-wrapper"><span class="value" id="tTsOut">—</span><span class="unit">N/mm²</span></div></div>
+            <div class="result-card purple"><span class="label">Elongation</span><div class="value-wrapper"><span class="value" id="tElongOut">—</span><span class="unit">%</span></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qc-card" id="qc-card-hotset">
+        <div class="qc-card-body">
+          <div class="input-group"><label>Shape <span class="unit-hint">(Select)</span></label>
+            <select id="hotSetShape"><option value="tubular">Tubular</option><option value="dumbbell">Dumbbell</option></select>
+          </div>
+          <div id="tubularHotInputs">
+            <div class="input-group"><label>Core Diameter <span class="unit-hint">(mm)</span></label><input type="number" id="hCoreDia" step="any" placeholder="Enter Core Diameter"></div>
+            <div class="input-group"><label>Conductor Diameter <span class="unit-hint">(mm)</span></label><input type="number" id="hCondDia" step="any" placeholder="Enter Conductor Diameter"></div>
+          </div>
+          <div id="dumbbellHotInputs" style="display:none;">
+            <div class="input-group"><label>Thickness <span class="unit-hint">(mm)</span></label><input type="number" id="hThick" step="any" placeholder="Enter Thickness"></div>
+            <div class="input-group"><label>Width <span class="unit-hint">(mm)</span></label><input type="number" id="hWidth" step="any" placeholder="Enter Width"></div>
+          </div>
+          <div class="input-group"><label>Initial Gauge Length <span class="unit-hint">(mm)</span></label><input type="number" id="hInit" step="any" placeholder="Enter Initial Length"></div>
+          <div class="input-group"><label>Elongated Gauge Length <span class="unit-hint">(mm)</span></label><input type="number" id="hElong" step="any" placeholder="Enter Elongated Length"></div>
+          <div class="input-group"><label>After Cooling Gauge Length <span class="unit-hint">(mm)</span></label><input type="number" id="hCool" step="any" placeholder="Enter Cooled Length"></div>
+          <div class="result-section">
+            <div class="result-title-bar">Results</div>
+            <div class="result-card primary"><span class="label">Cal. Weight</span><div class="value-wrapper"><span class="value" id="hWeightOut">—</span><span class="unit">g</span></div></div>
+            <div class="result-card warning"><span class="label">Hot set Elongation</span><div class="value-wrapper"><span class="value" id="hHotOut">—</span><span class="unit">%</span></div></div>
+            <div class="result-card success"><span class="label">Permanent set Elongation</span><div class="value-wrapper"><span class="value" id="hPermOut">—</span><span class="unit">%</span></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. ARMOUR COVERAGE -->
+      <div class="qc-card" id="qc-card-armcov">
+        <div class="qc-card-body">
+          <div class="input-group"><label>Cable Dia (mm)</label><input type="number" id="covCableDia" step="any" placeholder="" oninput="calculateArmCov()"></div>
+          <div class="input-group"><label>Wire Dia (mm)</label><input type="number" id="covWireDia" step="any" placeholder="" oninput="calculateArmCov()"></div>
+          <div class="input-group"><label>Lay Length (mm)</label><input type="number" id="covLay" step="any" placeholder="" oninput="calculateArmCov()"></div>
+          <div class="input-group"><label>No. of Wires</label><input type="number" id="covWires" step="any" placeholder="" oninput="calculateArmCov()"></div>
+
+          <div class="result-section">
+            <div class="result-title-bar">Results</div>
+            <div class="result-card primary"><span class="label">Arm Coverage</span><div class="value-wrapper"><span class="value" id="outCov">—</span><span class="unit">%</span></div></div>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-print no-print" onclick="triggerPrint(event, 'qc')">Save as PDF</button>
+    </div>
+  </div>
+
+  <div class="view-section" id="view-gatepass">
+    <div id="gatepassMaintenanceNotice"></div>
+    <div id="gatepassContentWrap">
+      <div class="gp-hero">
+        <div class="gp-hero-icon">🎫</div>
+        <div class="gp-hero-text">
+          <h2>Gate Pass Generator</h2>
+          <p>Standard A4 sheet layout — 3 × 9 (27 passes)</p>
+        </div>
+      </div>
+
+      <div class="gp-form-card">
+        <div class="gp-form-header">
+          <span class="gp-section-icon">📝</span>
+          <span>Pass Details</span>
+        </div>
+        <div class="gp-form-body">
+          <div class="gp-field">
+            <label for="gpDept">Department</label>
+            <input type="text" id="gpDept" placeholder="e.g. PRODUCTION" maxlength="30" autocomplete="off">
+          </div>
+
+          <div class="gp-field-row">
+            <div class="gp-field">
+              <label for="gpDate">Date</label>
+              <input type="date" id="gpDate">
+            </div>
+            <div class="gp-field">
+              <label for="gpHour">Out Time <span class="gp-label-hint">(AM / PM)</span></label>
+              <div class="gp-time-picker">
+                <select id="gpHour" aria-label="Hour"></select>
+                <span class="gp-time-sep">:</span>
+                <select id="gpMinute" aria-label="Minute"></select>
+                <select id="gpAmPm" aria-label="AM or PM">
+                  <option value="AM">AM</option>
+                  <option value="PM">PM</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="gp-preview">
+            <div class="gp-preview-label">👁️ Preview</div>
+            <div class="gp-preview-content">
+              <span>Date: <b id="gpPreviewDate">—</b></span>
+              <span>Out Time: <b id="gpPreviewTime">—</b></span>
+              <span>Layout: <b id="gpPreviewCount">27 (3×9)</b></span>
+            </div>
+          </div>
+
+          <button class="gp-generate-btn" onclick="triggerPrint(event, 'gatepass')">
+            <span>🖨️</span>
+            <span>Generate &amp; Save PDF (27 Passes)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- UNIQUE PROFILE HUB VIEW -->
+  <div class="view-section" id="view-profile">
+    <div class="profile-hero">
+      <div class="profile-badge-avatar" id="profileHubAvatar">TC</div>
+      <div class="profile-hero-meta">
+        <h2 id="profileHubName">User</h2>
+        <div class="profile-meta-sub" id="profileHubSub">Department • Plant</div>
+        <div class="profile-role-pill" id="profileHubRole">Role</div>
+      </div>
+    </div>
+
+    <!-- User Profile Contact & Account Management -->
+    <div class="maint-card" id="userContactCard">
+      <div class="maint-header">
+        <h3>👤 My Profile &amp; Contact</h3>
+        <span class="maint-lock-pill" id="profileUsernameBadge">@user</span>
+      </div>
+      <div class="profile-info-grid">
+        <div class="profile-info-box">
+          <div class="lbl">Full Name</div>
+          <div class="val" id="profInfoName">—</div>
+        </div>
+        <div class="profile-info-box">
+          <div class="lbl">Department</div>
+          <div class="val" id="profInfoDept">—</div>
+        </div>
+        <div class="profile-info-box">
+          <div class="lbl">Plant</div>
+          <div class="val" id="profInfoPlant">—</div>
+        </div>
+        <div class="profile-info-box">
+          <div class="lbl">Role</div>
+          <div class="val" id="profInfoRole">—</div>
+        </div>
+      </div>
+      <div class="report-form-group" style="margin-bottom:10px;">
+        <label for="profPhone">Phone Number</label>
+        <input type="tel" id="profPhone" placeholder="Enter phone number for updates">
+      </div>
+      <div class="report-form-group" style="margin-bottom:12px;">
+        <label for="profEmail">Email ID</label>
+        <input type="email" id="profEmail" placeholder="Enter email ID for updates">
+      </div>
+      <button type="button" class="btn-send" style="width:100%;" onclick="saveOwnProfileContact()">Update Contact Details</button>
+    </div>
+
+    <div class="profile-actions-grid">
+      <button class="profile-tile" onclick="openQrModal(event)">
+        <div class="profile-tile-icon qr">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        </div>
+        <div class="profile-tile-text">
+          <strong>Scan to Open App</strong>
+          <span>Mobile QR link</span>
+        </div>
+      </button>
+
+      <button class="profile-tile" onclick="openFeedbackModal(event)">
+        <div class="profile-tile-icon feedback">💬</div>
+        <div class="profile-tile-text">
+          <strong>Report or Suggest</strong>
+          <span>Issue or improvement</span>
+        </div>
+      </button>
+
+      <button class="profile-tile" id="hardRefreshTile" onclick="forceHardRefresh()">
+        <div class="profile-tile-icon refresh">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        </div>
+        <div class="profile-tile-text">
+          <strong>Reload Latest</strong>
+          <span>Fetch fresh data &amp; UI</span>
+        </div>
+      </button>
+
+      <button class="profile-tile" id="profileBannerTile" style="display: none;" onclick="openBannerModal(event)">
+        <div class="profile-tile-icon banner">📢</div>
+        <div class="profile-tile-text">
+          <strong>Manage Banners</strong>
+          <span>Home promos</span>
+        </div>
+      </button>
+
+      <button class="profile-tile" onclick="handleLogout()">
+        <div class="profile-tile-icon logout">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </div>
+        <div class="profile-tile-text">
+          <strong style="color: var(--danger-text);">Sign Out</strong>
+          <span>End session</span>
+        </div>
+      </button>
+    </div>
+
+    <!-- Admin User Management (Create / Edit / Delete + Module Access) -->
+    <div class="maint-card" id="adminUserMgmtCard" style="display: none;">
+      <div class="maint-header">
+        <h3>👥 Manage Users &amp; Module Access</h3>
+        <span class="maint-lock-pill" id="adminUserCountBadge">0 Users</span>
+      </div>
+
+      <div class="admin-user-form">
+        <div class="admin-user-form-title">
+          <span id="adminUserFormModeTitle">+ Create User</span>
+          <button type="button" class="btn-mini-cancel" id="adminCancelEditBtn" style="display:none;" onclick="resetAdminUserForm()">Cancel Edit</button>
+        </div>
+        <input type="hidden" id="adminEditOriginalUser" value="">
+        <div class="auth-grid-2">
+          <div class="report-form-group" style="margin-bottom:8px;">
+            <label>Name</label>
+            <input type="text" id="admUserName" placeholder="Full Name">
+          </div>
+          <div class="report-form-group" style="margin-bottom:8px;">
+            <label>Username</label>
+            <input type="text" id="admUserUsername" placeholder="username">
+          </div>
+        </div>
+        <div class="auth-grid-2">
+          <div class="report-form-group" style="margin-bottom:8px;">
+            <label>Department</label>
+            <input type="text" id="admUserDept" placeholder="Department">
+          </div>
+          <div class="report-form-group" style="margin-bottom:8px;">
+            <label>Plant</label>
+            <input type="text" id="admUserPlant" placeholder="Plant">
+          </div>
+        </div>
+        <div class="auth-grid-2">
+          <div class="report-form-group" style="margin-bottom:8px;">
+            <label>Phone Number</label>
+            <input type="tel" id="admUserPhone" placeholder="Phone">
+          </div>
+          <div class="report-form-group" style="margin-bottom:8px;">
+            <label>Email ID</label>
+            <input type="email" id="admUserEmail" placeholder="email@example.com">
+          </div>
+        </div>
+        <div class="auth-grid-2">
+          <div class="report-form-group" style="margin-bottom:10px;">
+            <label>Role</label>
+            <select id="admUserRole">
+              <option value="">— Blank (Assign Later) —</option>
+              <option value="Operator">Operator</option>
+              <option value="QC">QC</option>
+              <option value="Production">Production</option>
+              <option value="Outer">Outer</option>
+              <option value="Insulation">Insulation</option>
+              <option value="Manager">Manager</option>
+              <option value="Admin">Admin</option>
+            </select>
+          </div>
+          <div class="report-form-group" style="margin-bottom:10px;">
+            <label>Password</label>
+            <input type="text" id="admUserPass" placeholder="Password (blank for no-pass operator)">
+          </div>
+        </div>
+
+        <div class="report-form-group" style="margin-bottom:10px;">
+          <label>Allowed Modules</label>
+          <div class="module-access-picker" id="admModuleAccessPicker">
+            <label class="module-access-chip"><input type="checkbox" class="adm-mod-cb" value="home" checked> Home</label>
+            <label class="module-access-chip"><input type="checkbox" class="adm-mod-cb" value="jobcards" checked> Job Cards</label>
+            <label class="module-access-chip"><input type="checkbox" class="adm-mod-cb" value="bom"> BOM</label>
+            <label class="module-access-chip"><input type="checkbox" class="adm-mod-cb" value="drumreq" checked> Drum Req</label>
+            <label class="module-access-chip"><input type="checkbox" class="adm-mod-cb" value="qccalc"> QC Calc</label>
+            <label class="module-access-chip"><input type="checkbox" class="adm-mod-cb" value="gatepass" checked> Gate Pass</label>
+          </div>
+        </div>
+
+        <button type="button" class="btn-send" style="width:100%;" id="adminSaveUserBtn" onclick="saveAdminUser()">+ Create User</button>
+      </div>
+
+      <div id="adminUserList"></div>
+    </div>
+
+    <!-- Maintenance Mode Manager -->
+    <div class="maint-card" id="maintenanceSection">
+      <div class="maint-header">
+        <h3>🛠️ Maintenance Mode</h3>
+        <span class="maint-lock-pill" id="maintAccessBadge">Admin Only</span>
+      </div>
+      <div id="maintAdminAddWrap" style="display:none; margin-bottom:10px; gap:8px; align-items:center;">
+        <select id="maintScopeSelect" style="flex:1; padding:8px 10px; border-radius:8px; border:1px solid var(--border-light); background:var(--bg-app); font-size:0.82rem; font-weight:600;"></select>
+        <button type="button" class="btn-mini-edit" style="padding:8px 12px;" onclick="enableSelectedMaintenanceScope()">Enable Maintenance</button>
+      </div>
+      <div class="maint-scope-list" id="maintenanceScopeList"></div>
+      <button class="maint-save-btn" id="maintSaveBtn" style="display: none;" onclick="saveMaintenanceSettings()">Save Maintenance Settings</button>
+    </div>
+  </div>
+  <div class="app-footer no-print">
+    Made with <span class="heart">♥️</span> by <span class="author">Manikanta Bodepu</span>
+  </div>
+
+  <div class="print-footer">
+    <div class="p-signatures">
+      <div class="p-sig-block">
+        <div class="p-sig-name" id="pPrepBy">—</div>
+        <div class="p-sig-line"></div>
+        <div class="p-sig-label">Prepared By</div>
+      </div>
+      <div class="p-sig-block">
+        <div class="p-sig-name" id="pVerBy">—</div>
+        <div class="p-sig-line"></div>
+        <div class="p-sig-label">Verified By</div>
+      </div>
+    </div>
+    <div style="margin-top: 15px;">This is a system-generated report. Thermocables Ltd.</div>
+  </div>
+
+  <div class="gate-pass-print-container" id="gatePassPrintArea"></div>
+</div>
+
+<div class="bottom-nav" id="bottomNav">
+  <div class="nav-item" id="nav-home" onclick="switchMainView('home')">
+    <svg viewBox="0 0 24 24"><path d="M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z" /></svg>
+    <span>Home</span>
+  </div>
+  <div class="nav-item" id="nav-job" onclick="switchMainView('jobcards')">
+    <svg viewBox="0 0 24 24"><path d="M19,3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3M19,19H5V5H19V19M17,17H7V15H17V17M17,13H7V11H17V13M17,9H7V7H17V9Z" /></svg>
+    <span>Job Cards</span>
+  </div>
+  <div class="nav-item" id="nav-bom" onclick="switchMainView('bom')">
+    <svg viewBox="0 0 24 24"><path d="M19,3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3M19,19H5V5H19V19M17,17H7V15H17V17M17,13H7V11H17V13M17,9H7V7H17V9Z" /></svg>
+    <span>BOM</span>
+  </div>
+  <div class="nav-item" id="nav-drumreq" onclick="switchMainView('drumreq')">
+    <svg viewBox="0 0 24 24"><path d="M12,2C7.58,2 4,3.79 4,6V18C4,20.21 7.58,22 12,22C16.42,22 20,20.21 20,18V6C20,3.79 16.42,2 12,2M12,4C15.87,4 18,5.5 18,6C18,6.5 15.87,8 12,8C8.13,8 6,6.5 6,6C6,5.5 8.13,4 12,4M6,9.12C7.64,9.68 9.75,10 12,10C14.25,10 16.36,9.68 18,9.12V13.12C16.36,13.68 14.25,14 12,14C9.75,14 7.64,13.68 6,13.12V9.12M12,20C8.13,20 6,18.5 6,18V15.12C7.64,15.68 9.75,16 12,16C14.25,16 16.36,15.68 18,15.12V18C18,18.5 15.87,20 12,20Z" /></svg>
+    <span>Drum Req</span>
+  </div>
+  <div class="nav-item" id="nav-qc" onclick="switchMainView('qccalc')">
+    <svg viewBox="0 0 24 24"><path d="M16,4H8C6.89,4 6,4.89 6,6V18A2,2 0 0,0 8,20H16A2,2 0 0,0 18,18V6C18,4.89 17.11,4 16,4M16,18H8V6H16V18M13,8H11V12H13V8M13,14H11V16H13V14Z" /></svg>
+    <span>QC Calc</span>
+  </div>
+  <div class="nav-item" id="nav-gatepass" onclick="switchMainView('gatepass')" style="display: none;">
+    <svg viewBox="0 0 24 24"><path d="M4,4H20A2,2 0 0,1 22,6V18A2,2 0 0,1 20,20H4A2,2 0 0,1 2,18V6A2,2 0 0,1 4,4M4,6V18H20V6H4M6,8H12V12H6V8M14,8H18V10H14V8M14,12H18V14H14V12M6,14H18V16H6V14Z" /></svg>
+    <span>Gate Pass</span>
+  </div>
+  <div class="nav-item" id="nav-profile" onclick="switchMainView('profile')">
+    <svg viewBox="0 0 24 24"><path d="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z" /></svg>
+    <span>Profile</span>
+  </div>
+</div>
+
+<div class="modal-overlay" id="knowledgeModal" onclick="closeKnowledge(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="closeKnowledge(event)">✕</button>
+    <div class="modal-header">
+      <div class="k-icon" id="modalIcon" style="font-size: 1.5rem; width: 48px; height: 48px;">??</div>
+      <h3 id="modalTitle">Title</h3>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- QR MODAL -->
+<div class="modal-overlay" id="qrModal" onclick="closeQrModal(event)">
+  <div class="modal-content" onclick="event.stopPropagation()" style="text-align: center;">
+    <button class="modal-close" onclick="closeQrModal(event)">✕</button>
+    <div class="modal-header" style="justify-content: center; margin-bottom: 10px; padding-right: 0;">
+      <h3>Scan to Open Thermocables</h3>
+    </div>
+    <div class="modal-body" style="display: flex; flex-direction: column; align-items: center; gap: 16px;">
+      <p style="font-size: 0.9rem; color: var(--text-muted);">Point your phone camera here to open the app on your mobile device.</p>
+      <img id="qrCodeImage" src="" alt="QR Code" style="width: 220px; height: 220px; border-radius: 14px; border: 1px solid var(--border-light); padding: 10px; box-shadow: var(--shadow-xs);">
+      <button class="btn-print" onclick="closeQrModal()" style="margin-top: 10px;">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- BANNER MANAGEMENT MODAL -->
+<div class="modal-overlay" id="bannerModal" onclick="closeBannerModal(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="closeBannerModal(event)">✕</button>
+    <div class="modal-header">
+      <h3>📢 Manage Banners</h3>
+    </div>
+    <div class="modal-body">
+      <div class="report-form-group">
+        <label>Banner Title <span>(Optional)</span></label>
+        <input type="text" id="setBannerText" placeholder="e.g. Safety First — Zero Incidents">
+      </div>
+      <div class="report-form-group">
+        <label>Banner Image <span>(Optional if title provided)</span></label>
+        <div class="file-upload-box">
+          <input type="file" id="setBannerFile" accept="image/*">
+        </div>
+      </div>
+      <div class="report-form-group">
+        <label>Redirect Link <span>(Optional)</span></label>
+        <input type="text" id="setBannerLink" placeholder="https://example.com">
+      </div>
+      <button class="btn-send" style="width: 100%; margin-top: 4px;" onclick="addBanner()">+ Publish Banner</button>
+      <div id="adminBannerList" style="margin-top: 18px; display: flex; flex-direction: column; gap: 8px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- REPORT ISSUE / SUGGEST IMPROVEMENT MODAL -->
+<div class="modal-overlay" id="feedbackModal" onclick="closeFeedbackModal(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="closeFeedbackModal(event)">✕</button>
+    <div class="modal-header">
+      <h3>💬 Report Issue or Suggest Improvement</h3>
+    </div>
+    <div class="modal-body">
+      <div class="report-form-group">
+        <label>Type</label>
+        <select id="fbType">
+          <option value="Issue">Report an Issue</option>
+          <option value="Improvement">Suggest Improvement</option>
+        </select>
+      </div>
+      <div class="report-form-group">
+        <label>Module</label>
+        <select id="fbModule">
+          <option value="General">General</option>
+          <option value="Home">Home</option>
+          <option value="Job Cards">Job Cards</option>
+          <option value="BOM">BOM</option>
+          <option value="Drum Req">Drum Req</option>
+          <option value="QC Calc">QC Calc</option>
+          <option value="Gate Pass">Gate Pass</option>
+        </select>
+      </div>
+      <div class="report-form-group">
+        <label>Details</label>
+        <textarea id="fbMessage" placeholder="Describe the issue or suggestion clearly..."></textarea>
+      </div>
+      <button class="btn-send" style="width: 100%; margin-top: 4px;" onclick="submitFeedback()">Submit Feedback</button>
+      <div id="feedbackHistoryList" style="margin-top: 18px; display: flex; flex-direction: column; gap: 8px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase App & Realtime Database (Compat SDK for single-file HTML) -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyB7I7NYRZMZcvUzlbTAlExK2E0J_z_-MKU",
+    authDomain: "tcl-jdcl.firebaseapp.com",
+    databaseURL: "https://tcl-jdcl-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "tcl-jdcl",
+    storageBucket: "tcl-jdcl.firebasestorage.app",
+    messagingSenderId: "442301362943",
+    appId: "1:442301362943:web:2c712397b89b059c5e12ca"
+  };
+  if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+  }
+  window.fbDB = firebase.database();
+</script>
+
+
+<!-- Core App Shell & Module Registry -->
+<script src="core/core.js"></script>
+
+<!-- Independent Self-Contained Modules (Each isolated in its own file & sandbox) -->
+<script src="modules/home.js"></script>
+<script src="modules/jobcards.js"></script>
+<script src="modules/bom.js"></script>
+<script src="modules/drumreq.js"></script>
+<script src="modules/qccalc.js"></script>
+<script src="modules/gatepass.js"></script>
+</body>
+</html>

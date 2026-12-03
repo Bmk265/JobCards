@@ -4,7 +4,9 @@
 (function() {
 "use strict";
 
-const { parseCSV, decodeResponseTextSmart, fetchDirectFresh, cleanRefId, pickField, esc } = window.TC_APP.utils;
+const utils = window.TC_APP.utils || {};
+const { parseCSV, decodeResponseTextSmart, fetchDirectFresh, cleanRefId, pickField, esc } = utils;
+const normalizeColKey = utils.normalizeColKey || (k => String(k || '').toLowerCase().replace(/[^a-z0-9]/g, ''));
 
 let JOB_DATA = [];
 let JOB_LOAD_ERROR = '';
@@ -141,13 +143,16 @@ function populateOpsForSelectedJob() {
   }
 }
 
-function selectSingleJob(jobNo) {
+function selectSingleJob(jobNo, keepOp = false) {
   const cleanJob = cleanRefId(jobNo);
   if (!cleanJob || !jobMap.has(cleanJob)) return false;
+  const isSameJob = selectedJobNo === cleanJob;
   selectedJobNo = cleanJob;
   jobInput.value = cleanJob;
   suggestBox.classList.remove('open');
-  opSelect.value = '';
+  if (!keepOp || !isSameJob) {
+    opSelect.value = '';
+  }
   populateOpsForSelectedJob();
   renderJobResults();
   if (!opSelect.value && !opSelect.disabled) {
@@ -351,17 +356,17 @@ document.getElementById('searchBtn').addEventListener('click', async () => {
     return;
   }
   if (jobMap.has(val)) {
-    selectSingleJob(val);
+    selectSingleJob(val, true);
     return;
   }
   const exactCi = allJobNos.find(j => j.toLowerCase() === val.toLowerCase());
   if (exactCi) {
-    selectSingleJob(exactCi);
+    selectSingleJob(exactCi, true);
     return;
   }
   const partialMatches = allJobNos.filter(j => j.toLowerCase().includes(val.toLowerCase()));
   if (partialMatches.length === 1) {
-    selectSingleJob(partialMatches[0]);
+    selectSingleJob(partialMatches[0], true);
     return;
   }
   renderJobSuggestions(val);

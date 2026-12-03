@@ -1,7 +1,6 @@
 /* Thermocables Portal — Service Worker */
 
-// 👇 1. I CHANGED THE VERSION HERE
-const VERSION      = 'v1.0.1'; 
+const VERSION      = 'v1.0.2';
 const SHELL_CACHE  = `tc-shell-${VERSION}`;
 const DATA_CACHE   = `tc-data-${VERSION}`;
 
@@ -9,8 +8,22 @@ const SHELL_URLS = [
   './',
   './index.html',
   './manifest.json',
-  'https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap'
+  './core/core.css',
+  './core/core.js',
+  './modules/home.css',
+  './modules/home.js',
+  './modules/jobcards.css',
+  './modules/jobcards.js',
+  './modules/bom.css',
+  './modules/bom.js',
+  './modules/drumreq.css',
+  './modules/drumreq.js',
+  './modules/qccalc.css',
+  './modules/qccalc.js',
+  './modules/gatepass.css',
+  './modules/gatepass.js',
+  'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
+  'https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js'
 ];
 
 /* ---------- INSTALL ---------- */
@@ -23,8 +36,7 @@ self.addEventListener('install', (event) => {
           cache.add(url).catch(err => console.warn('[SW] Precache failed:', url, err.message))
         )
       );
-      // 👇 2. I ADDED THIS LINE
-      await self.skipWaiting(); 
+      await self.skipWaiting();
     })()
   );
 });
@@ -39,8 +51,7 @@ self.addEventListener('activate', (event) => {
           .filter(k => k !== SHELL_CACHE && k !== DATA_CACHE)
           .map(k => caches.delete(k))
       );
-      // 👇 3. I ADDED THIS LINE
-      await self.clients.claim(); 
+      await self.clients.claim();
     })()
   );
 });
@@ -52,7 +63,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (!url.protocol.startsWith('http')) return;
 
-  if (/\/data\.csv$/i.test(url.pathname) || /\/bom\.csv$/i.test(url.pathname)) {
+  if (/\/data\.csv$/i.test(url.pathname) || /\/bom\.csv$/i.test(url.pathname) || /\.xlsx?$/i.test(url.pathname)) {
     event.respondWith(networkFirst(req, DATA_CACHE));
     return;
   }

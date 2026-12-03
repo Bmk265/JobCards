@@ -180,9 +180,36 @@ function getJobCardParams(r) {
   return pairs;
 }
 
-function renderJobBarcodes() {
-  if (typeof JsBarcode === 'undefined') return;
-  document.querySelectorAll('.jc-barcode-svg[data-barcode]').forEach(svg => {
+function findMesBarcodeValue(r, side) {
+  const aliases = side === 'TOP'
+    ? ['MES TOP', 'MES_TOP', 'MES-TOP', 'MES TOP BARCODE', 'MES_TOP_BARCODE', 'TOP BARCODE', 'BARCODE TOP', 'MESTOP']
+    : ['MES BOTTOM', 'MES_BOTTOM', 'MES-BOTTOM', 'MES BOTTOM BARCODE', 'MES_BOTTOM_BARCODE', 'BOTTOM BARCODE', 'BARCODE BOTTOM', 'MESBOTTOM'];
+
+  const direct = pickField(r, aliases);
+  if (direct) return direct;
+
+  for (const key of Object.keys(r || {})) {
+    const up = key.toUpperCase();
+    if (up.includes('MES') && up.includes(side)) {
+      const val = String(r[key] ?? '').trim();
+      if (val) return val;
+    }
+  }
+  return '';
+}
+
+function renderJobBarcodes(attempt = 0) {
+  const svgs = document.querySelectorAll('.jc-barcode-svg[data-barcode]');
+  if (!svgs.length) return;
+
+  if (typeof JsBarcode === 'undefined') {
+    if (attempt < 15) {
+      setTimeout(() => renderJobBarcodes(attempt + 1), 250);
+    }
+    return;
+  }
+
+  svgs.forEach(svg => {
     const val = (svg.getAttribute('data-barcode') || '').trim();
     if (!val) return;
     try {
@@ -238,8 +265,8 @@ function renderJobResults() {
     const orderQty = pickField(r, ['QTY', 'Order Qty', 'Plan Qty', 'Quantity']) || '—';
     const currentOp = pickField(r, ['CURRENT OPERATION', 'CURRENT_OPERATION']) || opDetail;
     const nextOp = pickField(r, ['NEXT OPERATION', 'NEXT_OPERATION']) || '—';
-    const mesTop = pickField(r, ['MES TOP', 'MES_TOP']);
-    const mesBottom = pickField(r, ['MES BOTTOM', 'MES_BOTTOM']);
+    const mesTop = findMesBarcodeValue(r, 'TOP');
+    const mesBottom = findMesBarcodeValue(r, 'BOTTOM');
 
     const paramRows = getJobCardParams(r);
     const paramHtml = paramRows.length > 0

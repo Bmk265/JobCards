@@ -1,4 +1,4 @@
-</html><!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -950,7 +950,7 @@ html, body.pongal-theme {
 
           <div class="gp-field-row">
             <div class="gp-field">
-              <label for="gpDate">Date</label>
+              <label for="gpDate">Date <span class="gp-label-hint" id="gpDateRangeHint">(All 27 passes)</span></label>
               <input type="date" id="gpDate">
             </div>
             <div class="gp-field">
@@ -963,6 +963,25 @@ html, body.pongal-theme {
                   <option value="AM">AM</option>
                   <option value="PM">PM</option>
                 </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Optional Split Date Across Passes -->
+          <div class="gp-field" style="margin-top: 4px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 251, 235, 0.75); border: 1px solid #fde68a;">
+            <label style="display:flex; align-items:center; justify-content:space-between; cursor:pointer; margin:0; text-transform:none; letter-spacing:0; font-size:0.82rem;">
+              <span>📅 Use Different Date for Remaining Passes</span>
+              <input type="checkbox" id="gpSplitEnable" style="width:16px; height:16px; accent-color:#ea580c; cursor:pointer;">
+            </label>
+
+            <div id="gpSplitFields" style="display:none; margin-top:10px; grid-template-columns: 1fr 1fr; gap:10px;">
+              <div class="gp-field" style="margin:0;">
+                <label for="gpFirstCount">First Date Passes (1 – 26)</label>
+                <input type="number" id="gpFirstCount" min="1" max="26" value="15" inputmode="numeric">
+              </div>
+              <div class="gp-field" style="margin:0;">
+                <label for="gpSecondDate">Second Date (Rest)</label>
+                <input type="date" id="gpSecondDate">
               </div>
             </div>
           </div>
@@ -1377,5 +1396,182 @@ html, body.pongal-theme {
 <script src="modules/drumreq.js"></script>
 <script src="modules/qccalc.js"></script>
 <script src="modules/gatepass.js"></script>
+
+<!-- Gate Pass Split Date Hook (preserves 3x9 format & existing module) -->
+<script>
+(function initGatePassSplitDate() {
+  const splitEnable = document.getElementById('gpSplitEnable');
+  const splitFields = document.getElementById('gpSplitFields');
+  const firstCountInput = document.getElementById('gpFirstCount');
+  const secondDateInput = document.getElementById('gpSecondDate');
+  const primaryDateInput = document.getElementById('gpDate');
+  const dateRangeHint = document.getElementById('gpDateRangeHint');
+  const previewDateEl = document.getElementById('gpPreviewDate');
+  const printArea = document.getElementById('gatePassPrintArea');
+
+  if (!splitEnable || !splitFields || !firstCountInput || !secondDateInput || !primaryDateInput) return;
+
+  function formatIsoLikeSample(isoDate, sampleText) {
+    if (!isoDate || !isoDate.includes('-')) return isoDate || '';
+    const [yyyy, mm, dd] = isoDate.split('-');
+    if (sampleText && /\d{2}-\d{2}-\d{4}/.test(sampleText)) return `${dd}-${mm}-${yyyy}`;
+    if (sampleText && /\d{4}-\d{2}-\d{2}/.test(sampleText)) return `${yyyy}-${mm}-${dd}`;
+    return `${dd}/${mm}/${yyyy}`;
+  }
+
+  function getSplitConfig() {
+    if (!splitEnable.checked) return null;
+    const count = Math.min(26, Math.max(1, parseInt(firstCountInput.value, 10) || 1));
+    const d1 = primaryDateInput.value;
+    const d2 = secondDateInput.value;
+    if (!d1 || !d2) return null;
+    return { count, d1, d2 };
+  }
+
+  function syncSplitUi() {
+    const on = splitEnable.checked;
+    splitFields.style.display = on ? 'grid' : 'none';
+    const count = Math.min(26, Math.max(1, parseInt(firstCountInput.value, 10) || 1));
+    if (dateRangeHint) {
+      dateRangeHint.textContent = on ? `(Passes 1–${count})` : '(All 27 passes)';
+    }
+    if (on && !secondDateInput.value && primaryDateInput.value) {
+      const base = new Date(primaryDateInput.value + 'T00:00:00');
+      if (!isNaN(base.getTime())) {
+        base.setDate(base.getDate() + 1);
+        secondDateInput.value = base.toISOString().slice(0, 10);
+      }
+    }
+    if (previewDateEl) {
+      const cfg = getSplitConfig();
+      if (cfg) {
+        const f1 = formatIsoLikeSample(cfg.d1, previewDateEl.textContent);
+        const f2 = formatIsoLikeSample(cfg.d2, previewDateEl.textContent);
+        previewDateEl.textContent = `${f1} (1–${cfg.count}) & ${f2} (${cfg.count + 1}–27)`;
+      } else if (primaryDateInput.value) {
+        previewDateEl.textContent = formatIsoLikeSample(primaryDateInput.value, previewDateEl.textContent);
+      }
+    }
+  }
+
+  function applySplitDatesToPrintArea() {
+    const cfg = getSplitConfig();
+    if (!cfg || !printArea || !printArea.children.length) return;
+
+    const passes = Array.from(printArea.children);
+    if (passes.length < 2) return;
+
+    const firstPassText = passes[0].textContent || '';
+    const formattedPrimary = formatIsoLikeSample(cfg.d1, firstPassText);
+    const formattedSecond = formatIsoLikeSample(cfg.d2, firstPassText);
+    if (!formattedPrimary || !formattedSecond || formattedPrimary === formattedSecond) return;
+
+    passes.forEach((passEl, idx) => {
+      if (idx < cfg.count) return;
+      const walker = document.createTreeWalker(passEl, NodeFilter.SHOW_TEXT, null);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (node.nodeValue && node.nodeValue.includes(formattedPrimary)) {
+          node.nodeValue = node.nodeValue.split(formattedPrimary).join(formattedSecond);
+        }
+      }
+    });
+  }
+
+  splitEnable.addEventListener('change', syncSplitUi);
+  firstCountInput.addEventListener('input', syncSplitUi);
+  secondDateInput.addEventListener('change', syncSplitUi);
+  primaryDateInput.addEventListener('change', () => setTimeout(syncSplitUi, 0));
+
+  if (printArea) {
+    const observer = new MutationObserver(() => applySplitDatesToPrintArea());
+    observer.observe(printArea, { childList: true, subtree: true });
+  }
+  window.addEventListener('beforeprint', applySplitDatesToPrintArea);
+})();
+</script>
+
+<!-- Universal PWA Installer & In-App Browser Helper -->
+<div id="pwaInstallBar" class="no-print" style="display:none;position:fixed;left:12px;right:12px;bottom:74px;z-index:9998;background:linear-gradient(135deg,#7c2d12,#ea580c);color:#fff;padding:10px 14px;border-radius:14px;box-shadow:0 10px 25px rgba(0,0,0,0.22);align-items:center;justify-content:space-between;gap:10px;font-family:inherit;">
+  <div style="font-size:0.8rem;line-height:1.3;">
+    <strong id="pwaInstallTitle" style="display:block;font-size:0.86rem;">Install Thermocables App</strong>
+    <span id="pwaInstallSub" style="opacity:0.92;">Quick access from your home screen</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+    <button type="button" id="pwaInstallActionBtn" style="background:#fff;color:#9a3412;border:none;border-radius:9px;padding:7px 12px;font-weight:800;font-size:0.78rem;cursor:pointer;">Install</button>
+    <button type="button" id="pwaInstallCloseBtn" aria-label="Close" style="background:rgba(255,255,255,0.2);color:#fff;border:none;border-radius:8px;width:28px;height:28px;font-weight:700;cursor:pointer;">✕</button>
+  </div>
+</div>
+
+<script>
+(function initUniversalPwaInstaller() {
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
+        console.warn('[PWA] SW registration warning:', err);
+      });
+    });
+  }
+
+  const bar = document.getElementById('pwaInstallBar');
+  const titleEl = document.getElementById('pwaInstallTitle');
+  const subEl = document.getElementById('pwaInstallSub');
+  const actionBtn = document.getElementById('pwaInstallActionBtn');
+  const closeBtn = document.getElementById('pwaInstallCloseBtn');
+  if (!bar || !actionBtn || !closeBtn) return;
+
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (isStandalone) return;
+
+  let deferredPrompt = null;
+  const ua = navigator.userAgent || '';
+  const isInAppBrowser = /WhatsApp|Telegram|FBAN|FBAV|Instagram|Line|wv\)/i.test(ua);
+
+  closeBtn.addEventListener('click', () => {
+    bar.style.display = 'none';
+    sessionStorage.setItem('tc_pwa_dismissed', '1');
+  });
+
+  if (isInAppBrowser && !sessionStorage.getItem('tc_pwa_dismissed')) {
+    titleEl.textContent = 'Open in Chrome to Install';
+    subEl.textContent = 'Tap ⋮ (top right) → Open in Chrome';
+    actionBtn.textContent = 'Copy Link';
+    actionBtn.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        actionBtn.textContent = 'Copied!';
+      } catch (e) {
+        prompt('Copy this link and open in Chrome:', window.location.href);
+      }
+    };
+    bar.style.display = 'flex';
+    return;
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (sessionStorage.getItem('tc_pwa_dismissed')) return;
+    titleEl.textContent = 'Install Thermocables App';
+    subEl.textContent = 'Works offline & opens full-screen';
+    actionBtn.textContent = 'Install';
+    actionBtn.onclick = async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      if (choice && choice.outcome === 'accepted') {
+        bar.style.display = 'none';
+      }
+    };
+    bar.style.display = 'flex';
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    bar.style.display = 'none';
+  });
+})();
+</script>
 </body>
 </html>

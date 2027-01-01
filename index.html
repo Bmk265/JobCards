@@ -283,8 +283,66 @@ html, body.pongal-theme {
   .pongal-ambient-layer, .mango-leaf-sway, .flame-outer, .flame-mid, .flame-core,
   .bhogi-spark, .pongal-foam-bubble, .pongal-steam, .pongal-ribbon-dot { animation: none !important; }
 }
+
 @media print {
   .pongal-ambient-layer, .mango-toran-bar, .pongal-ribbon, .bhogi-fire-badge, .pongal-pot-badge { display: none !important; }
+
+  @page {
+    margin: 6mm;
+  }
+
+  body.printing-gatepass .print-header,
+  body.printing-gatepass .print-inputs-section,
+  body.printing-gatepass .print-footer,
+  body.printing-gatepass .topbar,
+  body.printing-gatepass .pongal-ribbon,
+  body.printing-gatepass .mango-toran-bar,
+  body.printing-gatepass .pongal-ambient-layer,
+  body.printing-gatepass .bottom-nav,
+  body.printing-gatepass .app-footer,
+  body.printing-gatepass .no-print,
+  body.printing-gatepass #pwaInstallBar {
+    display: none !important;
+  }
+
+  body.printing-gatepass .app,
+  body.printing-gatepass #appContainer {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: #fff !important;
+  }
+
+  body.printing-gatepass #gatePassPrintArea,
+  body.printing-gatepass .gate-pass-print-container {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-top: 1.5px dotted #000 !important;
+    border-left: 1.5px dotted #000 !important;
+  }
+
+  body.printing-gatepass #gatePassPrintArea > * {
+    border-right: 1.5px dotted #000 !important;
+    border-bottom: 1.5px dotted #000 !important;
+    border-style: dotted !important;
+    font-weight: 700 !important;
+    color: #000 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  body.printing-gatepass #gatePassPrintArea *,
+  body.printing-gatepass #gatePassPrintArea *::before,
+  body.printing-gatepass #gatePassPrintArea *::after {
+    font-weight: 700 !important;
+    color: #000 !important;
+  }
 }
 </style>
 </head>
@@ -1541,6 +1599,37 @@ html, body.pongal-theme {
   }
   window.addEventListener('beforeprint', applyCountDateAndTimeToPrintArea);
   setTimeout(syncGatePassUi, 0);
+})();
+</script>
+
+<!-- Clean Gate Pass Print Mode Hook -->
+<script>
+(function initCleanGatePassPrint() {
+  const origTriggerPrint = window.triggerPrint;
+  if (typeof origTriggerPrint === 'function' && !origTriggerPrint._gpCleanWrapped) {
+    const wrapped = function(event, mode) {
+      if (mode === 'gatepass') {
+        document.body.classList.add('printing-gatepass');
+      } else {
+        document.body.classList.remove('printing-gatepass');
+      }
+      return origTriggerPrint.apply(this, arguments);
+    };
+    wrapped._gpCleanWrapped = true;
+    window.triggerPrint = wrapped;
+  }
+
+  window.addEventListener('beforeprint', () => {
+    const gpView = document.getElementById('view-gatepass');
+    const printArea = document.getElementById('gatePassPrintArea');
+    const isGpActive = (gpView && gpView.classList.contains('active')) ||
+      (printArea && printArea.children.length > 0 && getComputedStyle(printArea).display !== 'none');
+    if (isGpActive) document.body.classList.add('printing-gatepass');
+  });
+
+  window.addEventListener('afterprint', () => {
+    document.body.classList.remove('printing-gatepass');
+  });
 })();
 </script>
 

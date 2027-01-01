@@ -288,7 +288,8 @@ html, body.pongal-theme {
   .pongal-ambient-layer, .mango-toran-bar, .pongal-ribbon, .bhogi-fire-badge, .pongal-pot-badge { display: none !important; }
 
   @page {
-    margin: 6mm;
+    size: A4 portrait;
+    margin: 7mm;
   }
 
   body.printing-gatepass .print-header,
@@ -305,6 +306,7 @@ html, body.pongal-theme {
     display: none !important;
   }
 
+  body.printing-gatepass,
   body.printing-gatepass .app,
   body.printing-gatepass #appContainer {
     margin: 0 !important;
@@ -319,22 +321,32 @@ html, body.pongal-theme {
   body.printing-gatepass #gatePassPrintArea,
   body.printing-gatepass .gate-pass-print-container {
     display: grid !important;
-    grid-template-columns: repeat(3, 1fr) !important;
-    gap: 0 !important;
-    margin: 0 !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 3.5mm 3mm !important;
+    width: 196mm !important;
+    max-width: 196mm !important;
+    margin: 0 auto !important;
     padding: 0 !important;
-    border-top: 1.5px dotted #000 !important;
-    border-left: 1.5px dotted #000 !important;
+    border: none !important;
+    align-items: stretch !important;
+    justify-content: center !important;
   }
 
   body.printing-gatepass #gatePassPrintArea > * {
-    border-right: 1.5px dotted #000 !important;
-    border-bottom: 1.5px dotted #000 !important;
-    border-style: dotted !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 2.5mm 3mm !important;
+    border: 1.5px dotted #000 !important;
+    border-radius: 2mm !important;
+    outline: 0.75px dotted rgba(0, 0, 0, 0.35) !important;
+    outline-offset: 1.2mm !important;
+    background: #fff !important;
     font-weight: 700 !important;
     color: #000 !important;
-    break-inside: avoid;
-    page-break-inside: avoid;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 
   body.printing-gatepass #gatePassPrintArea *,
